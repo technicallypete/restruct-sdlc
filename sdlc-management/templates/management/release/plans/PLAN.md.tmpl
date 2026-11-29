@@ -63,7 +63,11 @@ changes; record any permitted irrelevant-delta deferral under the validation pol
 | Batch | Runs | Evidence |
 |---|---|---|
 
-Give executable selectors, dependency order, safe parallel batches and resource reservations/serial builds.
+Give exact commands, working directories, prerequisite state, expected checks,
+dependency order, safe parallel batches and resource reservations/serial builds.
+Verify the runner dispatch for each proposed selector against the bound source.
+For any broad exception, record the required wider coverage, why focused checks
+cannot establish it, the expected runtime and the supervisor's disposition.
 For changed checks, name the actual runner invocation/required ID, lane and child/count
 pins in the same map. Plan coherent review/validation slices rather than a separate
 permission or expensive run per assertion; retain normal source/security/native gates.

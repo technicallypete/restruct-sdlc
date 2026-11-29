@@ -717,18 +717,30 @@ package/test filters, service checks, browser projects and integration entrypoin
 that cover them. Inspect what the command actually runs; a narrow task name or
 "focused batch" label does not make an umbrella command narrow.
 
-Before Plan approval and before launching a batch, the supervisor/coordinator
-checks the proposed executable selectors against that scope. Reject unexplained
-`all`, generic unit/migration/ops suites or full control suites when they include
-unaffected work. Prefer supported filtered/direct existing test commands; record
-coverage and required setup in the normal Plan/Result, without a new checklist,
-manifest, test wrapper or reporting stage. Reuse valid attributable prior passes.
+The planner records the exact command, working directory, prerequisite state and
+expected check IDs or test selection in the existing Plan. Before accepting that
+coverage, the supervisor independently traces the command at the bound source
+through the runner's argument dispatch to the checks it selects. An inventory
+entry, check ID or implementation function is insufficient evidence of a public
+selector. If source inspection leaves doubt, use a supported cheap list, collect
+or dry-run mode when available and authorized. The coordinator rechecks the
+binding before dispatch and when the command, runner or inputs materially change.
+Record the verified entry point and coverage in the existing Plan/review.
+
+If a focused selector is missing or unverified, correct the affected validation
+entry before releasing that batch. First reuse attributable passes or identify a
+supported direct or filtered check that covers the same assertion, prerequisites
+and runtime boundary. If none exists, propose a bounded focused check under the
+normal scope and review rules. Continue independent ready work while resolving
+the selection. Reject unexplained `all`, generic unit/migration/ops suites or
+full control suites when they include unaffected work.
 
 A broad local run is an exception requiring a concrete technical reason and
 supervisor disposition **before launch**: for example a changed shared boundary,
 a specified indivisible guarantee, or an identified unresolved dependency impact.
-State what wider coverage is needed and why the narrower checks cannot establish
-it. Existing reviewed Plan justification can supply that disposition; do not ask
+State what wider coverage is needed, why the narrower checks cannot establish
+it, and the measured or estimated elapsed runtime and resource cost. Existing
+reviewed Plan justification can supply that disposition; do not ask
 again for an unchanged approved exception. Tool convenience, "to be safe", a fresh
 wrapper PASS, or an unavailable narrow harness selector alone is not justification.
 If selection is unavailable, report the exact limitation once and propose the

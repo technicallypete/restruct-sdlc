@@ -170,7 +170,8 @@ A merge/Plan alone is not release; apply current model-aware effort. Follow
 - **Plan review:** compare the exact Plan and changed inputs with the Spec, all
   ACs, security/architecture, budget and required evidence. Reuse accepted controls.
   Check cited reuse/extend/new test coverage against actual gaps; request bounded
-  corrections for unjustified duplication. Distinct policy/RLS/integration boundaries
+  corrections for selectors that fail [independent command verification](../sdlc-management/references/validation-integration.md#focused-selection-before-the-first-run) or
+  for unjustified duplication. Distinct policy/RLS/integration boundaries
   can need similar scenarios; require their purpose, not a separate test inventory.
   Resolve a mechanical binding change without reopening settled design unless a
   substantive defect or changed assumption requires it. Import accepted Plan,
