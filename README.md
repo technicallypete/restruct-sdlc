@@ -119,6 +119,23 @@ flowchart TD
 The RC tag and its test evidence remain available after promotion. The owner can authorize publishing
 a release separately. [RC promotion policy](sdlc-management/references/validation-integration.md#owner-controlled-rc-promotion-option)
 
+## Default models by role
+
+| Role or phase | Model and reasoning effort |
+|---|---|
+| Routine supervision and handoffs | Codex `gpt-6.2-sol`, medium |
+| Delegated Goal and Work Spec drafting, Plan and Result reviews | Codex `gpt-6.2-sol`, high |
+| Implementation planning and substantive task-context packets | Claude Fable 5.2, high |
+| Coordinator dispatch and tracking | Claude Sonnet 5.5, high. The owner can select Opus 5.5, high. |
+| Implementation and routine test execution or reporting | Claude Opus 5.5, high |
+| Test-failure diagnosis and corrective work | Claude Fable 5.1, high. Escalate to xhigh when the cause is uncertain, a fix fails again or the correction grows substantially more complex. |
+| Difficult architecture, security, migration or lifecycle reviews | Codex `gpt-6.2-sol`, xhigh when the scope warrants it, including difficult concurrency reviews. |
+
+If Fable’s weekly allowance is confirmed exhausted, planning and test corrections use Opus 5.5 at xhigh
+until the allowance resets. Explicit owner selections take precedence. The coordinator records the actual
+model and effort when available. [Claude model and fallback policy](sdlc-management/references/budgets.md) ·
+[Codex supervisor and delegation defaults](sdlc-management/references/coordination.md#codex-supervisor-model-and-delegation-defaults--owner-direction-2026-10-20)
+
 ## Distribution layout
 
 ```text
