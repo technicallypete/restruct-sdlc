@@ -98,6 +98,27 @@ The coordinator can open the epic MR as the last child finishes. The supervisor 
 acceptance after reviewing its Result. Promotion from staging to a release follows the owner’s release policy.
 [Branch and qualification guidance](sdlc-management/references/validation-integration.md#epic-integration-branches)
 
+## Release candidates and tags
+
+When a repository adopts RC qualification, the promotion merge request runs the full hosted suite on
+the exact tagged commit. The example below uses `staging` for integration and `main` for releases.
+
+```mermaid
+flowchart TD
+    series["Owner requests an RC or authorizes a series"] --> cut["Fetch staging and record the selected commit"]
+    cut --> tag["Create an immutable annotated RC tag, e.g. v1.2.0-rc.1"]
+    tag --> mr["Open a promotion MR from a temporary branch at the tag to main"]
+    mr --> ci{"Full hosted qualification passes?"}
+    ci -->|No| repair["Preserve failure evidence and integrate the repair through staging"]
+    repair -->|Next RC in the authorized series| cut
+    ci -->|Yes| promote["Merge to main when the owner authorizes promotion"]
+    promote --> verify["Verify merged content and remove the temporary branch"]
+    verify --> stable["On separate owner direction, create the stable tag, e.g. v1.2.0"]
+```
+
+The RC tag and its test evidence remain available after promotion. The owner can authorize publishing
+a release separately. [RC promotion policy](sdlc-management/references/validation-integration.md#owner-controlled-rc-promotion-option)
+
 ## Distribution layout
 
 ```text
