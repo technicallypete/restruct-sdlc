@@ -63,14 +63,16 @@ remain complete children of the bundle, with their own instructions, references,
 - **Workflow maintenance.** Changes to reusable rules also update the adopting repository's corresponding live
   guidance, so the current project receives the change as well as future adopters.
 
-## A typical Goal from Spec to staging
+## A typical Goal from architecture research to staging
 
 This example uses Codex as supervisor, Claude Code as coordinator and `staging` as the integration target.
 Each child Goal follows the middle loop. The epic brings those reviewed changes together for qualification.
 
 ```mermaid
 flowchart TD
-    owner["Owner sets the outcome and authority"] --> spec["Codex supervisor writes the Goal and Work Spec"]
+    owner["Owner defines the product outcome and sets authority"] --> research["Owner and Codex research architecture, constraints and tradeoffs"]
+    research --> architecture["Owner settles the architecture and product decisions"]
+    architecture --> spec["Codex supervisor writes the Goal and Work Spec from those decisions"]
     spec --> plan["Claude Code coordinator prepares the implementation Plan"]
     plan --> review{"Supervisor accepts the Plan?"}
     review -->|Revise| plan
