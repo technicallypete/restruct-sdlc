@@ -39,9 +39,17 @@ remain complete children of the bundle, with their own instructions, references,
 - **Planned parallel implementation.** Goals/Specs record priority from owner direction or supervisor judgment,
   normally high. Plans target 3–5 implementation workers for high or 1–3 for low whenever feasible within
   ownership, dependency, native/resource and budget limits. Kickoff follows the accepted allocation.
-- **Allowance-informed checkpoints.** Configurable percentage-point intervals prompt a brief implementation
-  progress/source reassessment across parallel work. Keep shared account allowance separate from task cost,
-  context and attempts; unknown telemetry stays explicit. No new approval gate or telemetry installer is added.
+- **Usage and cost management.** The default checkpoint is every 2 percentage points of shared seven-day
+  account allowance used during implementation. At the next safe handoff, the coordinator and supervisor
+  compare progress with remaining work. Owners can adjust the interval and reserve capacity for closeout.
+  The shared allowance reading is separate from per-task API spend and the Goal’s attempt budget.
+  [Budget policy](sdlc-management/references/budgets.md)
+- **Agent context refresh.** Workers checkpoint useful state before native context compaction. When a fresh
+  worker takes over, a scoped handoff carries its source, outstanding checks, limits and next action.
+  The parent Goal keeps its attempt count. [Context controls](sdlc-management/references/token-controls.md)
+- **Focused testing and live design review.** Verify that focused selectors actually run the intended tests.
+  For mock-driven UI work, screen-family owners compare the running app with the specified frames and include
+  the live/mock pairs in their merge request. [Validation guidance](sdlc-management/references/validation-integration.md)
 - **Continuous resource accountability.** Record containers, images, volumes, networks, worktrees and scratch
   as they are allocated and removed. Reconcile at every handback/batch end and after interruptions; reclaim
   finished worker trees immediately. Abandoned resources block new resource-consuming work. Restart recovery
@@ -54,6 +62,41 @@ remain complete children of the bundle, with their own instructions, references,
   fallbacks for isolated workers.
 - **Workflow maintenance.** Changes to reusable rules also update the adopting repository's corresponding live
   guidance, so the current project receives the change as well as future adopters.
+
+## A typical Goal from Spec to staging
+
+This example uses Codex as supervisor, Claude Code as coordinator and `staging` as the integration target.
+Each child Goal follows the middle loop. The epic brings those reviewed changes together for qualification.
+
+```mermaid
+flowchart TD
+    owner["Owner sets the outcome and authority"] --> spec["Codex supervisor writes the Goal and Work Spec"]
+    spec --> plan["Claude Code coordinator prepares the implementation Plan"]
+    plan --> review{"Supervisor accepts the Plan?"}
+    review -->|Revise| plan
+    review -->|Release execution| dispatch["Coordinator assigns workers and isolated worktrees"]
+    staging["Current staging tip"] --> epic["Create the epic branch"]
+    epic --> work["Workers implement on child task branches"]
+    dispatch --> work
+    work --> checks["Local harness runs focused tests"]
+    checks --> mr["Child MR targets the epic branch"]
+    mr --> gate{"Hosted fast checks and source review pass?"}
+    gate -->|Repair and retest| work
+    gate -->|Authorized merge| merged["Run affected tests on the merged epic commit"]
+    merged --> result["Coordinator hands back Result, evidence and cleanup"]
+    result --> accept{"Supervisor accepts the Goal?"}
+    accept -->|Correction needed| work
+    accept -->|Goals integrated| final["Epic MR targets staging"]
+    final --> qualify["Run full local qualification on the reviewable candidate"]
+    qualify --> ready{"Integration review and required checks pass?"}
+    ready -->|Repair and recheck affected coverage| work
+    ready -->|Authorized merge| landed["Merge epic into staging"]
+    landed --> closeout["Verify merged content, reclaim resources and record final acceptance"]
+```
+
+The coordinator can open the epic MR as the last child finishes. The supervisor records each child’s
+acceptance after reviewing its Result. Promotion from staging to a release follows the owner’s release policy.
+[Branch and qualification guidance](sdlc-management/references/validation-integration.md#epic-integration-branches)
 
 ## Distribution layout
 
