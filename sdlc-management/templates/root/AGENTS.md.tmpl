@@ -18,6 +18,16 @@ By default, run full local qualification when the epic MR to staging opens
 with a reviewable candidate, or at readiness if it opens early. Child task MRs
 keep affected post-merge checks. Follow the [qualification policy](.agents/skills/restruct-sdlc/sdlc-management/references/validation-integration.md#epic-integration-branches).
 
+## Designing new screens
+
+Keep a short product-specific UX brief here or link the app's design guide.
+Name the shipped routes that best demonstrate common tasks, their shared
+components and the theme they use. For visible changes, use the closest
+working screen as the default reference. The implementer locates it in source
+and checks the first working screen at desktop and phone widths before
+repeating a pattern. Use existing validation captures. Apply repeated feedback
+in the owning shared component or record the scoped exception in the guide.
+
 ## Live review against design mocks
 
 For tasks spanning backend and frontend, keep the usual backend implementation,
