@@ -116,7 +116,7 @@ pending or running never qualifies).
    affected checks.
 3. Open one merge request to `{{INTEGRATION_BRANCH}}` with source-branch deletion enabled, using `{{MR_TOOL}}`.
 4. Inspect automated review findings and unresolved threads before merging.
-5. Merge only with owner authorization; record conditional integration and the post-merge disposition.
+5. Routine task, feature and epic integration MRs need no separate owner merge authorization. After required reviews and pre-merge checks pass on the reviewed source and the target is reconciled, the supervisor or designated coordinator proceeds under standing integration authority. Explicit owner holds, native permissions, branch protections, security escalations and release-promotion gates remain binding. Record conditional integration and post-merge disposition.
 6. After merge or MR closure, verify the MR outcome and exact remote source tip. For a merged MR, confirm the target contains the accepted changes. For closure without merge, confirm no other open MR or live task uses the ref and preserve unique work/evidence in existing records, a tag, retained ref or bundle. Then delete only the exact task-owned disposable source branch. Closure is not acceptance; do not discard unique unpreserved work or delete long-lived/protected branches or immutable tags.
 
 At Goal acceptance/closeout, audit all task-owned remote refs with `git ls-remote --heads`;

@@ -91,7 +91,7 @@ their canonical inputs. Missing/stale/insufficient packets fall back to sources.
 |---|---|---|
 | Plan approval | The Plan may be implemented within its scope and budget. | Supervisor (ACCEPT on the Plan) |
 | Readiness | The candidate passed its required local evidence and review; it may be integrated. | Supervisor pre-integration review |
-| Conditional integration | Merged to the integration branch with required post-merge evidence still pending. | Supervisor executes under the adopting owner's recorded merge policy |
+| Conditional integration | Merged to the integration branch with required post-merge evidence still pending. | Supervisor or designated coordinator executes under standing authority for routine integration |
 | Final ACCEPT | The Goal is complete; dependents may proceed. | Supervisor, after the required integration disposition |
 
 Only final ACCEPT completes a Goal. A merge, a passing pipeline or a delivered message is never acceptance.
@@ -322,7 +322,7 @@ for actual branch-protection/owner exceptions and source-repair boundaries.
   ([claude-session-handoff](../../claude-session-handoff/SKILL.md)). Receipt and acknowledgment are verified and
   recorded; pending or unavailable delivery is reported, never auto-resent, and never answered by creating a
   session.
-- The owner may interrupt or redirect at any time. Mandatory escalations and owner merge authority remain. This
+- The owner may interrupt or redirect at any time. Mandatory escalations and explicit owner holds remain. This
   adds no background watcher, no transport and no implementation authority before Plan approval.
 
 

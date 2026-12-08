@@ -181,7 +181,7 @@ A merge/Plan alone is not release; apply current model-aware effort. Follow
   alone are insufficient. Give bounded corrections; do not rewrite Claude's code.
 - **Progress/integration:** update existing management records. Follow current
   rebase, local/manual/hosted validation, MR, owner-merge and branch-cleanup policies.
-  Never infer merge/action authority from a review or session delivery.
+  Routine task, feature and epic integration MRs need no separate owner merge authorization. After required reviews and pre-merge checks pass on the reviewed source and the target is reconciled, the supervisor or designated coordinator proceeds under standing integration authority. Explicit owner holds, native permissions, branch protections, security escalations and release-promotion gates remain binding. A session delivery alone carries no authority.
 
 Use exactly the governance outcomes for formal review: **ACCEPT**,
 **CORRECTION LOOP**, or **ARCHITECTURE DECISION REQUIRED**. State what ACCEPT

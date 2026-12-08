@@ -2,7 +2,7 @@
 
 ## Goal lifecycle
 
-Goal and Spec (supervisor) → Plan (implementer; omitted only when the Goal explicitly authorizes the direct tier) → Plan review (ACCEPT, CORRECTION LOOP or ARCHITECTURE DECISION REQUIRED) → implementation and validation → Result → pre-integration review → conditional integration (owner merge) → final ACCEPT → closeout. Only final ACCEPT completes a Goal.
+Goal and Spec (supervisor) → Plan (implementer; omitted only when the Goal explicitly authorizes the direct tier) → Plan review (ACCEPT, CORRECTION LOOP or ARCHITECTURE DECISION REQUIRED) → implementation and validation → Result → pre-integration review → conditional integration (standing authority for routine MRs) → final ACCEPT → closeout. Only final ACCEPT completes a Goal.
 
 Review-ready submissions trigger delegated review and automatic decision relay without another owner prompt. The supervisor keeps the review turn open with the harness's asynchronous wait/notification interface and relays before its final reply; do not repeatedly poll. An ended turn may not wake automatically. An interruption alone is not stop-all: inspect child status and preserve completed or authorized running work unless an explicit stop-all or conflicting direction applies. Owner interruption and mandatory gates remain.
 

@@ -493,6 +493,8 @@ without bypassing native/security gates or adding another owner approval stage.
 
 ## Integration
 
+Routine task, feature and epic integration MRs need no separate owner merge authorization. After required reviews and pre-merge checks pass on the reviewed source and the target is reconciled, the supervisor or designated coordinator proceeds under standing integration authority. Explicit owner holds, native permissions, branch protections, security escalations and release-promotion gates remain binding.
+
 - **Safekeeping pushes.** After each implementation or correction round, commit scoped work and push a checkpoint
   to the temporary branch. A checkpoint opens no merge request and authorizes nothing.
 - **Reviewed integration.** After the supervisor's pre-integration review, check the target again; if it advanced,
@@ -552,7 +554,7 @@ hold or opt-out takes precedence. Reassess on any new source commit or blocking
 finding. This policy does not apply to integration-to-release/RC promotion MRs,
 release tags, final Goal ACCEPT or post-merge qualification. GitLab may merge
 immediately when native checks are already green, so verify every repository
-review/evidence gate before enabling auto-merge.
+review/evidence gate before enabling auto-merge. This option selects provider auto-merge. The same standing authority covers an ordinary manual merge once its gates pass.
 
 
 ## Owner-controlled RC promotion option

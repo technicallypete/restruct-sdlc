@@ -380,7 +380,7 @@ disposition. When a new watcher notice or owner-requested status check shows a r
 the delegated review without another owner prompt: verify the exact artifact and phase, skip a duplicate review of
 unchanged bytes, and review directly (recording why) when delegation is unavailable. Record the outcome, then relay
 it with the remaining gates to the verified coordinator and verify transport receipt. The owner may interrupt or
-redirect; mandatory escalations and owner merge authority remain. No additional watcher, transport or early
+redirect; mandatory escalations and explicit owner holds remain. No additional watcher, transport or early
 implementation authority is added. The session-handoff watcher already polls the coordinator and delivers notices;
 the supervisor does not poll sessions or ping the watcher unless the owner specifically asks for a bounded status
 check. Verify linked repository records on new notices. Send needed coordinator decisions or requests immediately using nonblocking delivery.
@@ -505,7 +505,9 @@ batches may proceed in parallel. Manual feedback precedes final qualification.
 With the default `local-after-merge` placement, affected local suites run on the exact merged integration SHA; full
 local runs on the integration tip are owner-requested or supervisor-recommended, not a routine feature gate. Final validation placement: `{{FINAL_VALIDATION_PLACEMENT}}`; canceled post-merge pipeline satisfies the gate:
 `{{CANCELED_PIPELINE_SATISFIES}}`. Integrate through reviewed merge requests to `{{INTEGRATION_BRANCH}}` with
-`{{MR_TOOL}}`; merge only with owner authorization. Protected branches: {{PROTECTED_BRANCHES}}.
+`{{MR_TOOL}}`; protected branches: {{PROTECTED_BRANCHES}}.
+
+Routine task, feature and epic integration MRs need no separate owner merge authorization. After required reviews and pre-merge checks pass on the reviewed source and the target is reconciled, the supervisor or designated coordinator proceeds under standing integration authority. Explicit owner holds, native permissions, branch protections, security escalations and release-promotion gates remain binding.
 
 ## Closeout and risks
 
