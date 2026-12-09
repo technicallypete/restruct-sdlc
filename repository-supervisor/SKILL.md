@@ -92,6 +92,14 @@ the decision and remaining gates under the procedure below. Owner interruption
 or redirection remains available, and mandatory stops/approvals remain binding;
 this adds no background watcher or blanket implementation authority.
 
+Before ending a handback turn, check the next authorized action for each affected
+task. In the existing task or review record, leave the review disposition, a
+reference to the worker or run that has started, or the concrete dependency or
+blocker and the event that clears it. If a handback only verifies a commit that
+is ready for review, begin the review in that turn. If a handoff only confirms
+receipt, keep dispatch pending until a worker, run or artifact verifies that it
+started. Use the existing watcher events and task records for follow-through.
+
 The Claude session-handoff watcher already polls the coordinator and delivers
 milestone notices. The supervisor does not poll coordinator sessions, ping the
 watcher or repeat unchanged status reads unless the owner explicitly asks for a
