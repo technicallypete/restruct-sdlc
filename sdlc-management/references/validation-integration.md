@@ -776,6 +776,10 @@ CI template, empty database and historical upgrade fixture are different inputs.
 Use the relevant state for focused proof; an empty-database pass does not establish
 that reset from the migrated template works. Select only states affected by the
 change, not an automatic matrix or new full-suite campaign.
+When a migration changes existing data or its access rules, seed representative
+rows at the affected prior schema version and verify the upgrade. Reuse a migrated
+template for checks that only exercise the resulting schema. Keep the existing
+qualification requirements.
 
 For changed request contracts, include test callers that bypass the UI (direct
 service/raw calls, forced HTTP posts and replay/security fixtures). Supply or
