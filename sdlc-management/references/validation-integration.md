@@ -422,6 +422,23 @@ parameters. Final qualification never starts while required feedback is pending.
 unchanged relevant content and inputs, with recorded provenance; a changed commit SHA alone does not demand an
 unchanged full rerun.
 
+## Reviewing shared UX patterns
+
+Compare the first working screen with the applicable design rule and reference
+route at the intended viewports. Link the existing captures in the handback
+with the route, state and viewport. A passing screen-specific test can preserve
+an older appearance.
+
+For a mismatch owned by a shared component or formatter, repair it at that
+source within the authorized scope and check representative affected callers.
+Assert the shared presentation contract where it is defined. On individual
+screens, keep the behavior, accessibility and any deliberate exceptions covered.
+Update assertions that encode superseded presentation with the approved change.
+
+When the guide leaves a choice open, identify the affected surfaces and proposed
+choice in the existing review. Record any missing data or product decision that
+prevents parity. Mark a finding closed when the applicable proof is available.
+
 ## Live review against design mocks
 
 **Sequence mixed backend and frontend tasks by dependency.** Use the usual workflow for backend implementation, focused tests and review. In the Spec, identify the data, actions, permissions and states the frontend needs. In the Plan, choose the order for each affected screen family and give a short reason. By default, implement and check the backend behavior first, then run the dependent frontend work and visual loop as the final implementation phase. Specify the smallest backend milestone that makes the real state available to the writer.

@@ -20,6 +20,12 @@ the actual packet before use; a reading list is not a finished packet.
 Prepare once and reuse across appropriate workers; having each worker first read
 everything and generate its own summary does not reduce that initial load.
 
+For a visible change, give the writer the reference route, paths to the shared
+components or formatters, and the specific design rules for the affected states.
+Call out any known mismatch in the reference screen and each applicable approved
+exception. Include these facts in the brief even when the worker has limited
+source discovery.
+
 Record the actual writer/model and packet binding in the existing dispatch.
 Verify supported native model/effort loading; a prompt label is not runtime proof.
 If Fable5.2 is unavailable or unsupported by the native client, report the
