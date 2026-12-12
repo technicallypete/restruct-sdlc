@@ -582,6 +582,24 @@ For this option, RC/final tag pushes and release-branch pushes start no automati
 
 The adopting owner may explicitly waive Duo/automated review for this promotion of already integrated content; record the confined waiver and preserve ordinary feature-review, security/manual acceptance and source-proof gates. It grants no general review bypass or project-wide permission change. Keep normal coordinator-owned local-after-merge integration qualification separate. The adopting CI/provider adapter must implement and verify this option before use; these instructions alone do not install tag/MR rules or authorize a concrete release.
 
+### Failed RC closeout
+
+When hosted qualification has ended and the coordinator determines that the
+candidate needs a source repair or is otherwise being retired, preserve the
+immutable RC tag, exact candidate SHA, MR and pipeline IDs, job outcomes and
+available failure evidence in the existing release Result. Close the promotion
+MR unmerged and verify that it is closed. Then delete its temporary source
+branch on the remote after verifying that it still points to the tagged
+candidate and has no other active use. Remove any matching disposable local
+branch once its worktrees are released. Record the closure and deletion in the
+release Result, including any cleanup blocker. Complete this cleanup before
+opening the next RC promotion MR. Repair work may proceed through staging in
+parallel.
+
+Keep the MR and branch available while required jobs are still running or an
+authorized same-candidate retry is pending. Honor explicit owner holds and keep
+the integration and release branches, RC tag, and evidence.
+
 ### Standing authority within an owner-authorized RC series
 
 When an owner authorizes a named RC series, or directly requests its next

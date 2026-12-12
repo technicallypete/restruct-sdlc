@@ -111,14 +111,15 @@ flowchart TD
     cut --> tag["Create an immutable annotated RC tag, e.g. v1.2.0-rc.1"]
     tag --> mr["Open a promotion MR from a temporary branch at the tag to main"]
     mr --> ci{"Full hosted qualification passes?"}
-    ci -->|No| repair["Preserve failure evidence and integrate the repair through staging"]
+    ci -->|Failed candidate retired| close["Keep tag and evidence, close MR, remove temporary branch"]
+    close --> repair["Integrate the repair through staging"]
     repair -->|Next RC in the authorized series| cut
     ci -->|Yes| promote["Merge to main when the owner authorizes promotion"]
     promote --> verify["Verify merged content and remove the temporary branch"]
     verify --> stable["On separate owner direction, create the stable tag, e.g. v1.2.0"]
 ```
 
-The RC tag and its test evidence remain available after promotion. The owner can authorize publishing
+The RC tag and its test evidence remain available after promotion or closure. The owner can authorize publishing
 a release separately. [RC promotion policy](sdlc-management/references/validation-integration.md#owner-controlled-rc-promotion-option)
 
 ## Default models by role
