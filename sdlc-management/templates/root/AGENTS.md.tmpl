@@ -255,6 +255,15 @@ unless this file or explicit owner direction says otherwise:
 [closeout and risks](.agents/skills/restruct-sdlc/sdlc-management/references/closeout-risks.md).
 Harness instructions and explicit owner direction take precedence over skills and templates.
 
+For each Claude worker, set model and effort explicitly through supported
+dispatch controls. Record the requested settings and verify the exact model ID
+from the child's first assistant response metadata or equivalent runtime
+metadata at the first normal checkpoint or handback. Treat aliases as
+requests until verified. Record actual effort when exposed and mark
+unobservable values as unknown. Correct mismatches at the next safe dispatch
+or use an approved fallback. Preserve completed work and review evidence.
+See [worker model and effort verification](.agents/skills/restruct-sdlc/sdlc-management/references/budgets.md#verify-worker-model-and-effort).
+
 ## Canonical sources
 
 Default preparer/initial whole-task route (bounded consumers may use the explicit packet route below): read: {{CANONICAL_SOURCES}}, the

@@ -187,6 +187,24 @@ actual setting (or unknown) in the Result. Do not interrupt a running batch.
 Existing repeated-issue escalation and budget stops still apply; higher effort
 does not reset attempts or expand scope.
 
+## Verify worker model and effort
+
+Use the supported dispatch controls to set the intended model and effort
+explicitly for each worker. In the existing dispatch record, capture the
+worker ID and requested settings. At the first normal checkpoint or handback,
+check the model ID in the child's first assistant response metadata, or the
+equivalent runtime metadata exposed by the harness. Record the resolved model
+separately from the request, including when a model alias was used. Record
+actual effort from runtime metadata when available. Mark any unobservable
+value as unknown.
+
+If the resolved model differs from the phase policy, record the mismatch and
+correct the next dispatch or use an approved fallback at a safe boundary. If
+the intended model cannot be selected through supported controls, report which
+setting was unavailable and which fallback, if any, is authorized. Keep
+completed work and attributable evidence for normal review. Use the existing
+worker checkpoint and record for verification.
+
 
 ## Fable weekly-limit fallback — owner direction, 2026-10-15
 

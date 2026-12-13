@@ -487,6 +487,7 @@ The persistent coordinator defaults to **high** for orchestration, status and ha
 plans. Planning workers default to **xhigh** and implementation workers to **high**. Set worker effort explicitly
 through supported dispatch or session controls where available; never assume inheritance, and never claim that
 handoff prose sets it. Verify the actual or inherited value where metadata allows; otherwise report it as unknown.
+For every worker dispatch, follow [worker model and effort verification](../sdlc-management/references/budgets.md#verify-worker-model-and-effort).
 The owner may raise affected work to xhigh for complex debugging or security decisions. Effort never changes
 authority, budget or a running session.
 
