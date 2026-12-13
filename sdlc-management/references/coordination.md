@@ -50,6 +50,16 @@ lane is running or has a concrete dependency, resource, permission, budget or
 owner/phase gate. Preserve failed evidence and all acceptance/security/native
 gates; this rule grants no early dependent-work release or permission workaround.
 
+### Keep the main chat responsive
+
+Run long checks and waits through existing background jobs and completion
+notifications. Reuse one completion signal per job. After a handback, record
+the outcome and dispatch the work it unblocks. Once all unfinished lanes are
+running or have a concrete blocker, end the foreground chat turn promptly so
+the owner can send the next message. Resume on a result, a decision, or an
+owner request. A routine waiter notice with no actionable change needs no
+follow-on work or status turn.
+
 ## Unfinished lanes survive worker completion
 
 A worker ending, returning a handback or hitting a guard does not finish its assigned outcome. At each worker return, run completion and coordinator handoff, reconcile every unfinished lane in the existing task/run inventory: actual state, accountable owner and the next executable action or concrete blocker. Preserve that row when the worker is reclaimed or another task is active; do not mark the outcome done merely because a diagnostic run ended.
