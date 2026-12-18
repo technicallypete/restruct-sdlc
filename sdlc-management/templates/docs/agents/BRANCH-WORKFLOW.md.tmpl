@@ -363,7 +363,7 @@ for the MR. A failed or uncertain listing is UNKNOWN and permits no mutation.
   delivery, or at that checkpoint, the owner takes the deadline claim, performs
   one session lookup and reads discussions. The evaluation can discover a
   backed completion (FINISHED evidence for the session bound to this exact
-  head, after its binding, then discussions read): `REVIEW_COMPLETE` with
+  head for the current attempt, then discussions read after both): `REVIEW_COMPLETE` with
   normal disposition. It can find the head stale: `SUPERSEDED_HEAD`. Otherwise,
   at or after the deadline, it yields `REVIEW_UNAVAILABLE`, followed once by
   the step 5 evaluation. Reaching the deadline alone never implies or records
@@ -393,11 +393,49 @@ for the MR. A failed or uncertain listing is UNKNOWN and permits no mutation.
 - Completion delivery is pull-only and remains OPEN: native provider completion
   delivery is not assumed, and no hook, polling or service is added. Completion
   is observed at owned checkpoints and at the single deadline wake-up.
-- Check the record offline with the Restruct
-  `sdlc-management/scripts/check_delivery.py --review-wake RECORD.json
-  [--evidence-root DIR]` checker (invariants C1-C10; an ACTIVE record passes
-  without a terminal action). Exit 0 is not acceptance and never means a review
-  passed.
+- Record contract. Times carry a UTC offset. `events[]` is append-only in time
+  order and is the one timeline against which every request, claim and
+  terminal is checked. No request, retry or its claim at or after the deadline
+  or after the terminal action; after the terminal only `ignored` and
+  `late-finding-routed` events. `state` is `DEFERRED`, `REQUESTED`,
+  `SESSION_BOUND` (a request and a `session-bound` event), `NO_SESSION` (no
+  `session-bound`), `UNKNOWN` (required while an `uncertain-interrupted` claim
+  is not resolved by a later binding; no further request) or `TERMINAL` with
+  `terminal_action`, `terminal_time` and `terminal_origin`, one of `checkpoint`
+  (an ordinary owned checkpoint) or `deadline` (the single deadline evaluation,
+  with a `done` deadline claim taken at or after the deadline). Whatever its
+  origin, `REVIEW_UNAVAILABLE` is valid only at or after the deadline and with
+  that deadline claim; no wake-up firing is required. `session.binding` is
+  `bound` (its id is the latest `session-bound` id; its status matches the
+  latest listing for that id) or `uncertain` (never for `REVIEW_COMPLETE` or
+  for the FAILED session justifying a retry). `REVIEW_COMPLETE` comes only from
+  the session bound since the latest request. A claim holds `key`, `action`
+  (`request` | `retry` | `deadline`), `claimed_at`, `effect` (`done` |
+  `uncertain-interrupted`) and `marker` (relative to the evidence root). A first
+  request or no-session retry is refused when any earlier listing or binding
+  showed a session for the head. A `checkpoint-evaluation` happens at or after
+  the deadline, at most once; a lost wake-up needs one after the loss once the
+  deadline has passed (by the terminal time, or by an ACTIVE record's optional
+  `as_of`, else its last event). No key or value, except an owner-transfer
+  acknowledgment, says pass or approved in any letter case.
+
+  | Event | Fields | Meaning |
+  |---|---|---|
+  | `push`, `head-change` | - | a new head; a mutation needs a later listing |
+  | `sessions-listed` | `ok`, `live_for_mr`, `head_sessions[]` (`id`, `status`) | one session lookup; only `FINISHED` and `FAILED` are settled |
+  | `session-bound` | `session_id` | exact-head binding |
+  | `wake-armed`, `wake-fired` | `wake_id` | the one wake-up and its delivery |
+  | `wake-lost` | - | the wake-up was lost; never re-armed |
+  | `turn-ended` | - | the foreground turn ended after arming |
+  | `discussions-read` | - | MR discussions read |
+  | `checkpoint-evaluation` | - | the deadline evaluated at an owned checkpoint |
+  | `owner-changed` | - | matches one `owner_transfers[]` row |
+  | `terminal` | `action` | the one terminal action, at `terminal_time` |
+  | `ignored`, `late-finding-routed` | free | the only events after the terminal |
+- Check the record offline with the review-request checker shipped with the
+  SDLC management skill (`check_delivery.py --review-wake RECORD.json
+  [--evidence-root DIR]`; invariants C1-C10; an ACTIVE record passes without a
+  terminal action). Exit 0 is not acceptance and never means a review passed.
 
 The exception applies only to the adopted non-promotion integration scope. It
 waives no CI, source review, real defect, qualification, cleanup or release gate.
