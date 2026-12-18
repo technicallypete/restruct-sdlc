@@ -147,7 +147,7 @@ def draft_entry(head=H1):
             'retry_count': 0, 'retry_reason': None,
             'claims': [claim('request', 1, 30, head=head)],
             'terminal_action': None, 'terminal_time': None, 'terminal_origin': None,
-            'events': [ev(0, 0, 'push'), listing(1, 0), ev(3, 0, 'wake-armed'), ev(3, 30, 'turn-ended'),
+            'events': [ev(0, 0, 'push'), listing(1, 0), ev(3, 0, 'wake-armed', wake_id='w1'), ev(3, 30, 'turn-ended'),
                        ev(4, 0, 'session-bound', session_id='s1')]}
 
 
@@ -181,7 +181,7 @@ class ReviewWakeTests(unittest.TestCase):
         'test_reassign_over_existing_session_fails': '^C(2|10) retry',
         'test_retry_while_live_fails': '^C10 live or possibly-live',
         'test_retry_on_unknown_or_listing_failed_fails': '^C10 ',
-        'test_failed_session_not_bound_to_this_request_cannot_retry': '^C10 retry only after the bound',
+        'test_failed_session_not_bound_to_this_request_cannot_retry': '^C10 (retry only after the bound|two sessions)',
         'test_second_retry_fails': '^C2 more than one retry',
         'test_note_counted_as_request_fails': '^C2 a note',
         'test_duplicate_claim_fails': '^C8 duplicate claim',
@@ -193,7 +193,13 @@ class ReviewWakeTests(unittest.TestCase):
         'test_duplicate_wake_fails': '^C6 more than one wake',
         'test_deadline_never_pass': '^C5 ',
         'test_wake_must_fire_after_turn_end_and_deadline': '^C[78] ',
-        'test_duplicate_or_late_wake_after_terminal': '^C4 ',
+        'test_duplicate_or_late_wake_after_terminal': '^C[46] ',
+        'test_completion_with_mismatched_session_id_fails': '^C(5|10) ',
+        'test_completion_evidence_must_follow_binding_then_discussions': '^C5 REVIEW_COMPLETE needs FINISHED',
+        'test_third_unrelated_session_fails': '^C10 an unrelated third session',
+        'test_second_session_before_retry_fails': '^C10 two sessions on one head',
+        'test_duplicate_wake_id_arm_or_firing_fails': '^C6 ',
+        'test_malformed_status_is_uncertain': '^C10 ',
         'test_head_changed_prior_terminal_new_entry_own_clock': '^C3 ',
         'test_head_changed_while_prior_live_defers_without_borrowing': '^C1 ',
         'test_one_entry_and_one_active_request_per_mr': '^C1 ',
@@ -222,7 +228,7 @@ class ReviewWakeTests(unittest.TestCase):
         e['wake']['armed_at'] = ts(2, 30)
         e['events'] = [ev(0, 0, 'push'), listing(1, 0, [{'id': 's1', 'status': 'RUNNING'}], live=True),
                        ev(1, 10, 'session-bound', session_id='s1'), ev(2, 0, 'request-refused'),
-                       ev(2, 30, 'wake-armed'), ev(2, 40, 'turn-ended')]
+                       ev(2, 30, 'wake-armed', wake_id='w1'), ev(2, 40, 'turn-ended')]
         return e
 
     def test_nondraft_push_autostart_binds_and_refuses_request(self):
@@ -321,7 +327,7 @@ class ReviewWakeTests(unittest.TestCase):
     def deadline_unavailable(self):
         e = draft_entry()
         e['claims'].append(claim('deadline', 22, 15))
-        e['events'].append(ev(22, 10, 'wake-fired'))
+        e['events'].append(ev(22, 10, 'wake-fired', wake_id='w1'))
         return close(e, 'REVIEW_UNAVAILABLE', 22, 20, origin='deadline', wake='fired')
 
     def test_deadline_wake_yields_review_unavailable(self):
@@ -343,7 +349,7 @@ class ReviewWakeTests(unittest.TestCase):
     def test_wake_must_fire_after_turn_end_and_deadline(self):
         e = self.deadline_unavailable(); e['events'] = [x for x in e['events'] if x['event'] != 'turn-ended']
         self.bad(e)
-        e = draft_entry(); e['claims'].append(claim('deadline', 21, 15)); e['events'].append(ev(21, 10, 'wake-fired'))
+        e = draft_entry(); e['claims'].append(claim('deadline', 21, 15)); e['events'].append(ev(21, 10, 'wake-fired', wake_id='w1'))
         self.bad(close(e, 'REVIEW_UNAVAILABLE', 21, 20, origin='deadline', wake='fired'))
         e = self.deadline_unavailable(); e['claims'].pop()
         self.bad(e)
@@ -433,6 +439,88 @@ class ReviewWakeTests(unittest.TestCase):
             self.bad(draft_entry(), evidence=root)
             (root / 'claims' / 'request-1').mkdir(parents=True)
             self.assertTrue(self.ok(draft_entry(), evidence=root)['ok'])
+
+    def test_no_session_retry_complete_trace_with_post_retry_binding(self):
+        e = self.no_session_retry()
+        e['events'].append(ev(10, 0, 'session-bound', session_id='s2'))
+        e['state'] = 'SESSION_BOUND'
+        e['session'] = {'id': 's2', 'status': 'RUNNING', 'lookup_time': ts(10), 'binding': 'bound'}
+        self.assertTrue(self.ok(e)['ok'])
+        e['events'] += [listing(15, 0, [{'id': 's2', 'status': 'FINISHED'}]), ev(15, 10, 'discussions-read')]
+        self.assertEqual(self.ok(close(e, 'REVIEW_COMPLETE', 15, 20))['scope'], 'terminal')
+
+    def failed_retry_rebound(self):
+        e = add_failed_retry(draft_entry())
+        e['events'].append(ev(8, 0, 'session-bound', session_id='s2'))
+        e['session'] = {'id': 's2', 'status': 'RUNNING', 'lookup_time': ts(8), 'binding': 'bound'}
+        return e
+
+    def test_failed_retry_with_new_bound_session_passes(self):
+        self.assertTrue(self.ok(self.failed_retry_rebound())['ok'])
+
+    def test_third_unrelated_session_fails(self):
+        e = self.failed_retry_rebound()
+        e['events'].append(listing(9, 0, [{'id': 's2', 'status': 'RUNNING'}, {'id': 's3', 'status': 'RUNNING'}], live=True))
+        self.bad(e)
+
+    def test_second_session_before_retry_fails(self):
+        e = draft_entry()
+        e['events'].append(listing(5, 0, [{'id': 's1', 'status': 'RUNNING'}, {'id': 's9', 'status': 'RUNNING'}], live=True))
+        self.bad(e)
+
+    def test_completion_with_mismatched_session_id_fails(self):
+        e = draft_entry()
+        e['events'] += [listing(12, 0, [{'id': 's9', 'status': 'FINISHED'}]), ev(12, 10, 'discussions-read')]
+        self.bad(close(e, 'REVIEW_COMPLETE', 12, 20))
+        e = add_failed_retry(draft_entry())
+        e['events'] += [listing(8, 0, [{'id': 's2', 'status': 'RUNNING'}], live=True),
+                        listing(12, 0, [{'id': 's2', 'status': 'FINISHED'}]), ev(12, 10, 'discussions-read')]
+        self.bad(close(e, 'REVIEW_COMPLETE', 12, 20))
+
+    def test_completion_evidence_must_follow_binding_then_discussions(self):
+        e = draft_entry()
+        e['events'] += [ev(12, 0, 'discussions-read'), listing(12, 10, [{'id': 's1', 'status': 'FINISHED'}])]
+        self.bad(close(e, 'REVIEW_COMPLETE', 12, 20))
+        e = draft_entry()
+        e['events'].insert(4, listing(3, 40, [{'id': 's1', 'status': 'FINISHED'}]))
+        e['events'].append(ev(12, 10, 'discussions-read'))
+        self.bad(close(e, 'REVIEW_COMPLETE', 12, 20))
+
+    def test_duplicate_wake_id_arm_or_firing_fails(self):
+        e = draft_entry(); e['events'][2]['wake_id'] = 'w2'
+        self.bad(e)
+        e = self.deadline_unavailable(); e['events'].insert(-1, ev(22, 12, 'wake-fired', wake_id='w1'))
+        self.bad(e)
+        e = self.deadline_unavailable(); e['events'][-2]['wake_id'] = 'w2'
+        self.bad(e)
+        e = draft_entry(); e['events'].append(ev(5, 0, 'wake-fired', wake_id='w1'))
+        self.bad(e)
+
+    def test_malformed_status_is_uncertain(self):
+        for heads in ([{'id': 's1', 'status': None}], [{'id': 's1', 'status': 'failed?'}], [{'status': 'FAILED'}]):
+            self.bad(add_failed_retry(draft_entry(), heads=heads))
+        e = draft_entry(); e['events'][1]['head_sessions'] = [{'id': 's1', 'status': 'BOGUS'}]
+        self.bad(e)
+
+    def test_real_shaped_lifecycle_trace_passes(self):
+        """Synthetic ids only: push auto-start on a non-draft MR, bind, wake armed and fired,
+        listing shows FINISHED for the bound session, discussions read, REVIEW_COMPLETE."""
+        sid, wid, head = 'session-synthetic-0001', 'wake-synthetic-0001', 'c'*40
+        entry = {'project': 'group/project', 'mr_iid': 7, 'head': head, 'owner': 'coordinator TASK-1',
+                 'owner_transfers': [], 'state': 'TERMINAL', 'mr_draft': False,
+                 'requests': [{'time': ts(0), 'method': 'auto-push', 'trigger_verified': True}],
+                 'session': {'id': sid, 'status': 'FINISHED', 'lookup_time': ts(20, 15), 'binding': 'bound'},
+                 'deadline': ts(20),
+                 'wake': {'mechanism': 'synthetic demonstrated scheduler', 'proof': 'synthetic proof record',
+                          'id': wid, 'armed_at': ts(1, 30), 'state': 'fired'},
+                 'retry_count': 0, 'retry_reason': None, 'claims': [claim('deadline', 20, 10, head=head)],
+                 'terminal_action': 'REVIEW_COMPLETE', 'terminal_time': ts(20, 40), 'terminal_origin': 'deadline',
+                 'events': [ev(0, 0, 'push'), listing(1, 0, [{'id': sid, 'status': 'RUNNING'}], live=True),
+                            ev(1, 10, 'session-bound', session_id=sid), ev(1, 30, 'wake-armed', wake_id=wid),
+                            ev(1, 40, 'turn-ended'), ev(20, 5, 'wake-fired', wake_id=wid),
+                            listing(20, 15, [{'id': sid, 'status': 'FINISHED'}]), ev(20, 30, 'discussions-read'),
+                            ev(20, 40, 'terminal', action='REVIEW_COMPLETE')]}
+        self.assertEqual(self.ok(entry)['scope'], 'terminal')
 
     def test_cli_review_wake_is_exclusive_with_dispatch(self):
         script = Path(__file__).resolve().parent / 'check_delivery.py'

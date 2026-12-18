@@ -350,6 +350,9 @@ for the MR. A failed or uncertain listing is UNKNOWN and permits no mutation.
   read at a later owned checkpoint than the trigger; elapsed time is never
   proof. A second retry, a retry while any session for the MR is live or
   possibly live, and a retry on UNKNOWN or a failed listing are refused.
+  A listed session with a missing ID or an unknown or malformed status is
+  UNCERTAIN, never absence. A head carries at most its initial session and one
+  session first seen after the retry; any other session is refused.
   FINISHED-but-unpublished is not a failure. One retry and the 20-minute total
   are unchanged, including for already-bound requests.
 - Deadline wake-up (step 4). One cancellable deadline wake-up per request; the
@@ -357,11 +360,13 @@ for the MR. A failed or uncertain listing is UNKNOWN and permits no mutation.
   demonstrated, the deadline is evaluated at the owner's recorded next
   checkpoint (`wake: unavailable`). After arming, the owner ends its foreground
   turn; the wake-up is one completion signal for one request, never a wait. On
-  delivery the owner takes the deadline claim, performs one session lookup and
-  reads discussions: a FINISHED bound session with discussions read is
-  `REVIEW_COMPLETE` with normal disposition; otherwise the terminal action is
-  `REVIEW_UNAVAILABLE`, followed once by the step 5 evaluation. The deadline
-  can only yield a REVIEW UNAVAILABLE evaluation: it never implies or records
+  delivery, or at that checkpoint, the owner takes the deadline claim, performs
+  one session lookup and reads discussions. The evaluation can discover a
+  backed completion (FINISHED evidence for the session bound to this exact
+  head, after its binding, then discussions read): `REVIEW_COMPLETE` with
+  normal disposition. It can find the head stale: `SUPERSEDED_HEAD`. Otherwise,
+  at or after the deadline, it yields `REVIEW_UNAVAILABLE`, followed once by
+  the step 5 evaluation. Reaching the deadline alone never implies or records
   that Duo passed or approved, and `REVIEW_UNAVAILABLE` alone neither applies
   the exception nor merges anything. Cancel the wake-up on a terminal action,
   closed/merged MR, owner stop, or a head change whose prior session is

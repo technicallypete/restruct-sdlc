@@ -113,7 +113,7 @@ REVIEW_ACTIVE = {"DEFERRED", "REQUESTED", "SESSION_BOUND", "NO_SESSION", "UNKNOW
 REVIEW_TERMINALS = {"REVIEW_COMPLETE", "REVIEW_UNAVAILABLE", "SUPERSEDED_HEAD", "MR_CLOSED", "OWNER_STOP"}
 REQUEST_METHODS = {"auto-push", "assignment", "reassignment"}
 WAKE_STATES = {"armed", "fired", "cancelled", "lost", "unavailable"}
-POSSIBLY_LIVE = {"CREATED", "RUNNING", "UNKNOWN"}
+SETTLED = {"FINISHED", "FAILED"}  # any other or malformed status is live or possibly live
 FORBIDDEN_VALUES = {"pass", "passed", "approved", "duo passed", "duo-passed"}
 AFTER_TERMINAL = {"ignored", "late-finding-routed"}
 REVIEW_DEADLINE = timedelta(seconds=1200)
@@ -218,13 +218,26 @@ def check_review_entry(e, evidence=None):
         need(c is not None and c["action"] == action and c["effect"] == "done" and when(c["claimed_at"]) <= at,
              "C8 side effect without an earlier matching claim: " + action)
 
-    # C10 look first; exactly two cases allow a mutation
-    session = e.get("session") if isinstance(e.get("session"), dict) else {}
-    seen = {x.get("session_id") for x, _ in named("session-bound")}
-    for x, _ in named("sessions-listed"):
-        seen |= {s.get("id") for s in x.get("head_sessions") or [] if isinstance(s, dict)}
-    seen.discard(None)
-    need(len(seen) <= 1 or reason is not None, "C10 two sessions on one head without a recorded retry reason")
+    # C10 look first; exactly two cases allow a mutation. At most the initial session
+    # plus one session first seen after the single retry; a session without an ID is
+    # UNCERTAIN, never absence.
+    first_seen = {}
+    for x, t in log:
+        if x["event"] == "session-bound":
+            ids = [x.get("session_id")]
+        elif x["event"] == "sessions-listed":
+            listed = x.get("head_sessions") or []
+            need(isinstance(listed, list), "C10 malformed head_sessions is UNCERTAIN")
+            ids = [s.get("id") if isinstance(s, dict) else None for s in listed]
+        else:
+            continue
+        for sid in ids:
+            need(text(sid), "C10 a session without an ID is UNCERTAIN, never absence")
+            first_seen.setdefault(sid, t)
+    order = sorted(first_seen, key=first_seen.get)
+    need(len(order) <= 2, "C10 an unrelated third session on one head is refused")
+    need(len(order) < 2 or (len(requests) == 2 and first_seen[order[1]] >= rtimes[1]),
+         "C10 two sessions on one head without an attributable retry")
     for i, (r, rt) in enumerate(zip(requests, rtimes)):
         if r["method"] == "auto-push":
             continue
@@ -236,12 +249,12 @@ def check_review_entry(e, evidence=None):
         need(listing.get("ok") is True, "C10 listing failed or uncertain: UNKNOWN, no mutation")
         heads = listing.get("head_sessions")
         need(isinstance(heads, list) and all(isinstance(s, dict) for s in heads), "C10 listing lacks head_sessions")
-        need(listing.get("live_for_mr") is False and not any(s.get("status") in POSSIBLY_LIVE for s in heads),
-             "C10 live or possibly-live session forbids any request")
+        need(listing.get("live_for_mr") is False and all(s.get("status") in SETTLED for s in heads),
+             "C10 live or possibly-live (unknown, malformed or uncertain status) session forbids any request")
         if i == 0 or reason == "no-session":
             need(heads == [], "C10 a session exists for this head: bind it, do not request again")
         if i == 1 and reason == "no-session":
-            need(not named("session-bound", before=rt) and session.get("binding") != "bound",
+            need(not named("session-bound", before=rt),
                  "C2 no-session retry on an entry with a bound session")
             need(requests[0].get("trigger_verified") is True and lt > rtimes[0],
                  "C2 no-session retry needs verified negative evidence at a later checkpoint, never elapsed time")
@@ -252,14 +265,22 @@ def check_review_entry(e, evidence=None):
 
     # C6/C7 one wake, recorded mechanism, fired after the turn ended and at/after the deadline
     wake = e.get("wake")
-    need(len(named("wake-armed")) <= 1, "C6 more than one wake armed")
-    if requests:
+    arms, fires = named("wake-armed"), named("wake-fired")
+    need(len(arms) <= 1, "C6 more than one wake armed")
+    need(len(fires) <= 1, "C6 more than one wake firing")
+    if not requests:
+        need(not arms and not fires, "C6 wake armed or fired without a request")
+    else:
         need(isinstance(wake, dict) and wake.get("state") in WAKE_STATES, "C6 request without a wake state")
         if wake["state"] == "unavailable":
-            need(not named("wake-armed"), "C6 unavailable wake was armed")
+            need(not arms and not fires, "C6 unavailable wake was armed or fired")
         else:
-            need(text(wake.get("mechanism")) and text(wake.get("proof")), "C6 wake mechanism and proof not recorded")
-            when(wake.get("armed_at"))
+            need(text(wake.get("mechanism")) and text(wake.get("proof")) and text(wake.get("id")),
+                 "C6 wake mechanism, proof and id not recorded")
+            need(len(arms) == 1 and arms[0][0].get("wake_id") == wake["id"] and arms[0][1] == when(wake.get("armed_at")),
+                 "C6 exactly one arm matching the recorded wake id and time")
+            need(all(x.get("wake_id") == wake["id"] for x, _ in fires), "C6 firing id differs from the armed wake id")
+        need(bool(fires) == (wake["state"] == "fired"), "C6 wake state and firing events disagree")
         need(terminal is None or wake["state"] != "armed", "C6 terminal entry still has an armed wake")
         if wake["state"] == "lost":
             lost = named("wake-lost")
@@ -267,9 +288,7 @@ def check_review_entry(e, evidence=None):
             need(named("checkpoint-evaluation", after=lost[0][1]) and not named("wake-armed", after=lost[0][1]),
                  "C6 lost wake is followed only by a checkpoint evaluation, never a re-arm")
         if wake["state"] == "fired":
-            fired = named("wake-fired")
-            need(fired, "C7 fired wake not recorded")
-            ft, at = fired[0][1], when(wake["armed_at"])
+            ft, at = fires[0][1], when(wake["armed_at"])
             need(any(at < t < ft for _, t in named("turn-ended")), "C7 no turn-ended between arming and firing")
             need(ft >= when(e["deadline"]), "C7 wake fired before the deadline")
 
@@ -284,15 +303,17 @@ def check_review_entry(e, evidence=None):
     need(all(x["event"] in AFTER_TERMINAL for x, t in log if t > tt),
          "C4 only ignored or late-finding-routed events after the terminal action")
     if terminal == "REVIEW_COMPLETE":
-        done = [x for x, _ in named("sessions-listed", before=tt) if x.get("ok") is True and any(
-                isinstance(s, dict) and s.get("status") == "FINISHED" and s.get("id") in seen
-                for s in x.get("head_sessions") or [])]
-        need(done and named("session-bound", before=tt) and named("discussions-read", before=tt),
-             "C5 REVIEW_COMPLETE needs a FINISHED bound session and discussions read")
+        binds = named("session-bound", before=tt)
+        need(binds, "C5 REVIEW_COMPLETE needs an earlier exact-head session binding")
+        bound_id, bt = binds[-1][0].get("session_id"), binds[-1][1]
+        finished = [t for x, t in named("sessions-listed", before=tt, after=bt) if x.get("ok") is True and any(
+                    s.get("id") == bound_id and s.get("status") == "FINISHED" for s in x.get("head_sessions") or [])]
+        need(finished and named("discussions-read", before=tt, after=finished[0]),
+             "C5 REVIEW_COMPLETE needs FINISHED evidence for the bound session after its binding, then discussions read")
     if e.get("terminal_origin") == "deadline":
         need(terminal in ("REVIEW_UNAVAILABLE", "REVIEW_COMPLETE", "SUPERSEDED_HEAD") and
              isinstance(wake, dict) and wake.get("state") == "fired",
-             "C5 a deadline wake yields only REVIEW_UNAVAILABLE evaluation or a backed completion")
+             "C5 a deadline evaluation yields only a backed REVIEW_COMPLETE, SUPERSEDED_HEAD or REVIEW_UNAVAILABLE")
         need(any(c["action"] == "deadline" and c["effect"] == "done" and when(c["claimed_at"]) <= tt
                  for c in claims), "C8 deadline action without a claim")
     return "terminal"
