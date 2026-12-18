@@ -58,7 +58,9 @@ the outcome and dispatch the work it unblocks. Once all unfinished lanes are
 running or have a concrete blocker, end the foreground chat turn promptly so
 the owner can send the next message. Resume on a result, a decision, or an
 owner request. A routine waiter notice with no actionable change needs no
-follow-on work or status turn.
+follow-on work or status turn. A review-request deadline wake-up, once its
+mechanism is demonstrated, is one completion signal for one request, never a
+wait ([bounded Duo recovery](validation-integration.md#bounded-duo-recovery-owner-selected-automation)).
 
 ## Unfinished lanes survive worker completion
 
