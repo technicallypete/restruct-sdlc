@@ -105,6 +105,9 @@ class DeliveryTests(unittest.TestCase):
         self.handback['outputs'][0]['sha256'] = sha(dirty)
         self.handback['cases'][0]['assertion']['sha256'] = sha(dirty)
         with self.assertRaises(ValueError): check_git_bindings(self.dispatch, self.handback, self.root)
+        self.handback['outputs'] = [{'path': 'untracked.go', 'sha256': sha(dirty)}]
+        (self.root/'untracked.go').write_bytes(dirty)
+        with self.assertRaises(subprocess.CalledProcessError): check_git_bindings(self.dispatch, self.handback, self.root)
 
 
 H1, H2 = 'a'*40, 'b'*40
@@ -343,6 +346,8 @@ class ReviewWakeTests(unittest.TestCase):
         self.bad("^C5 REVIEW_COMPLETE records completion from the current attempt's bound session", e)
         e = draft_entry(); e['session']['binding'] = 'uncertain'
         self.bad('^C5 REVIEW_COMPLETE never comes from an absent or uncertain session binding', complete(e))
+        e = complete(draft_entry()); e['claims'].append(claim('retry', 6, 0, effect='uncertain-interrupted'))
+        self.bad('^C5 REVIEW_COMPLETE needs every claim resolved', e)
 
     def test_completion_record_shape(self):
         self.assertEqual(self.ok(complete(draft_entry()))['scope'], 'terminal')

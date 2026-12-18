@@ -290,6 +290,7 @@ def check_review_entry(e, evidence=None):
     completion = e.get("completion")
     if terminal == "REVIEW_COMPLETE":
         need(requests, "C5 REVIEW_COMPLETE needs a request")
+        need(not uncertain, "C5 REVIEW_COMPLETE needs every claim resolved: an uncertain-interrupted claim is resolved only by a later lookup")
         need(s is not None and s["binding"] == "bound",
              "C5 REVIEW_COMPLETE never comes from an absent or uncertain session binding")
         need(isinstance(completion, dict) and completion.get("session_id") == s["id"]
