@@ -1095,68 +1095,70 @@ for the MR. A failed or uncertain listing is UNKNOWN and permits no mutation.
    instruction to await Duo. Closed/merged MRs get no recovery retry.
 
 **Per-request record, claims, retry and deadline wake-up (amendment
-2026-12-17).** These add to steps 1-6; their text above is unchanged.
+2026-12-17).** These add to steps 1-6; their text above is unchanged. The
+deliverable is one native, session-only deadline wake-up and reliable request
+ownership. The runtime operator rules below bind the owner; the record checker
+validates only record shape and local invariants.
 
-- Record (step 1). Keep one machine-readable `duo_review_requests` entry per
-  project/MR/exact head in the existing private dispatch/run record, with a
-  one-line summary in the existing Result: `project`, `mr_iid`, `head`, `owner`
-  (role and task ID; ownership moves only by an explicit, acknowledged
-  `owner_transfers[]` row with from, to, time and acknowledgment), `state`,
-  `mr_draft`, `requests[]` (at most two: time, method `auto-push` |
-  `assignment` | `reassignment`, `trigger_verified`, claim key), `session` (id,
-  status, lookup time, binding `bound` | `uncertain`), `deadline`, `wake`
-  (mechanism, proof, id, armed time, state `armed` | `fired` | `cancelled` |
-  `lost` | `unavailable`), `retry_count`, `retry_reason` (`provider-failure` |
-  `no-session`), `claims[]`, `deferred_at`/`blocked_by`, `terminal_action`,
-  `terminal_time`, `terminal_origin` and append-only `events[]`. States:
-  DEFERRED, or REQUESTED then SESSION_BOUND, NO_SESSION or UNKNOWN, then
-  terminal. A non-terminal entry is ACTIVE and valid as such. The deadline is
-  that head's own first request time + 20 minutes and never changes.
+Runtime operator rules:
+
+- Look before request; bind the exact head. Mutate only under the request rule
+  above, after a successful current listing, and bind the actual provider
+  session for the exact head. A note is never a request.
+- One deadline from the first verified trigger: that head's first request time
+  + 20 minutes, where an auto-push's time is the observed push. It never moves,
+  including after a retry, compaction, a handback, another bot comment or a
+  lost wake-up.
+- Retry (step 3) once, only after a confirmed provider failure (the bound
+  session verified in a terminal FAILED provider state) or a verified non-start
+  (a verified trigger and a successful listing covering the window since it,
+  read at a later owned checkpoint, showing no session; elapsed time is never
+  proof). Refuse a second retry, a retry while any session for the MR is live
+  or possibly live, and a retry on UNKNOWN or a failed listing. A listed
+  session with a missing ID or an unknown or malformed status is UNCERTAIN,
+  never absence. A head carries at most its initial session and one session
+  first seen after the retry. FINISHED-but-unpublished is not a failure.
+- Current-attempt-only completion: `REVIEW_COMPLETE` needs FINISHED status for
+  the session bound to the current attempt on this exact head, then the MR
+  discussions read after both; never the failed session that justified the
+  retry and never an uncertain binding.
+- No PASS on a timer. Reaching the deadline never implies or records that Duo
+  passed or approved, and `REVIEW_UNAVAILABLE` alone neither applies the
+  exception nor merges anything.
 - Claim before effect. Before any side effect (assignment, retry, deadline
   action) the owner exclusively creates a claim marker keyed
   `<project>|<mr>|<head>|<action>|<ordinal>` (a create that fails if it exists,
   beside the private record and outside Git), performs the effect, then records
   `effect: done`. An existing marker means do nothing. A claim without a
-  recorded effect is `uncertain-interrupted`: it is never re-issued
-  automatically and the request is UNKNOWN.
-- Retry (step 3). Exactly two cases allow a mutation: (a) the first request, or
-  a no-session retry for a request with no bound session, when the current
-  listing shows no session for the head; (b) the single retry after the head's
-  bound session is verified in a terminal FAILED provider state (`retry_count`
-  0, reason `provider-failure`). "No session" needs verified negative evidence:
-  a verified trigger and a successful listing covering the window since it,
-  read at a later owned checkpoint than the trigger; elapsed time is never
-  proof. A second retry, a retry while any session for the MR is live or
-  possibly live, and a retry on UNKNOWN or a failed listing are refused.
-  A listed session with a missing ID or an unknown or malformed status is
-  UNCERTAIN, never absence. A head carries at most its initial session and one
-  session first seen after the retry; any other session is refused.
-  FINISHED-but-unpublished is not a failure. One retry and the 20-minute total
-  are unchanged, including for already-bound requests.
-- Deadline wake-up (step 4). One cancellable deadline wake-up per request; the
-  mechanism and its proof are recorded with the request; until a mechanism is
-  demonstrated, the deadline is evaluated at the owner's recorded next
-  checkpoint (`wake: unavailable`). After arming, the owner ends its foreground
-  turn; the wake-up is one completion signal for one request, never a wait. On
-  delivery, or at that checkpoint, the owner takes the deadline claim, performs
-  one session lookup and reads discussions. The evaluation can discover a
-  backed completion (FINISHED evidence for the session bound to this exact
-  head for the current attempt, then discussions read after both): `REVIEW_COMPLETE` with
-  normal disposition. It can find the head stale: `SUPERSEDED_HEAD`. Otherwise,
-  at or after the deadline, it yields `REVIEW_UNAVAILABLE`, followed once by
-  the step 5 evaluation. Reaching the deadline alone never implies or records
-  that Duo passed or approved, and `REVIEW_UNAVAILABLE` alone neither applies
-  the exception nor merges anything. Cancel the wake-up on a terminal action,
-  closed/merged MR, owner stop, or a head change whose prior session is
-  terminal or absent. If it is lost (compaction, restart), record `wake: lost`
-  and evaluate once at the next owned checkpoint; never re-arm, set a new
-  deadline or persist a scheduler entry in the repository.
+  recorded effect is `uncertain-interrupted`: the entry is UNKNOWN and nothing
+  is resent. Only a later lookup showing the session for the exact head
+  resolves it (record the observed request and mark that claim `done`);
+  otherwise report the lane blocked to its owner.
+- Deadline wake-up (step 4). One cancellable wake-up per request, armed after
+  the request, with its mechanism and proof recorded. After arming, the owner
+  ends its foreground turn; the wake-up is one completion signal for one
+  request, never a wait. Record a mechanism only for behaviour demonstrated in
+  the adopting environment, for example a one-shot native session-only
+  scheduled prompt that fires in a live, uncompacted session; survival across
+  compaction or restart is not assumed unless demonstrated. Without one,
+  record `wake: unavailable` and evaluate at the owner's recorded next
+  checkpoint. On delivery, or at that checkpoint, the owner takes the deadline
+  claim, performs one session lookup and reads discussions. The evaluation can
+  discover a backed completion (`REVIEW_COMPLETE` with normal disposition) or
+  a stale head (`SUPERSEDED_HEAD`); otherwise, at or after the deadline, it
+  yields `REVIEW_UNAVAILABLE`, followed once by the step 5 evaluation. Cancel
+  the wake-up on a terminal action, closed/merged MR, owner stop, or a head
+  change whose prior session is terminal or absent. If it is lost
+  (compaction, restart), record `wake: lost` and evaluate once at the next
+  owned checkpoint; never re-arm, set a new deadline or persist a scheduler
+  entry in the repository.
 - One terminal action per request, set once: `REVIEW_COMPLETE`,
-  `REVIEW_UNAVAILABLE`, `SUPERSEDED_HEAD`, `MR_CLOSED` or `OWNER_STOP`. A
-  duplicate or late wake-up, a repeated completion and a stale event (older
-  head, or a session created before this request) are logged and ignored. The
-  step 5 exception and the step 6 recheck stay separate merge-gate records that
-  cite the entry.
+  `REVIEW_UNAVAILABLE`, `SUPERSEDED_HEAD`, `MR_CLOSED` or `OWNER_STOP`; no
+  request, retry or claim follows it. A duplicate or late wake-up, a repeated
+  completion and a stale event (older head, or a session created before this
+  request) are logged and ignored. The step 5 exception and the step 6 recheck
+  stay separate merge-gate records that cite the entry. Ownership moves only by
+  an explicit, acknowledged transfer.
 - Head change. If the prior session is verified terminal or absent, the prior
   entry ends `SUPERSEDED_HEAD` and the new head makes its own first request with
   its own clock and wake-up. If the prior session is live or UNKNOWN, the prior
@@ -1171,49 +1173,121 @@ for the MR. A failed or uncertain listing is UNKNOWN and permits no mutation.
 - Completion delivery is pull-only and remains OPEN: native provider completion
   delivery is not assumed, and no hook, polling or service is added. Completion
   is observed at owned checkpoints and at the single deadline wake-up.
-- Record contract. Times carry a UTC offset. `events[]` is append-only in time
-  order and is the one timeline against which every request, claim and
-  terminal is checked. No request, retry or its claim at or after the deadline
-  or after the terminal action; after the terminal only `ignored` and
-  `late-finding-routed` events. `state` is `DEFERRED`, `REQUESTED`,
-  `SESSION_BOUND` (a request and a `session-bound` event), `NO_SESSION` (no
-  `session-bound`), `UNKNOWN` (required while an `uncertain-interrupted` claim
-  is not resolved by a later binding; no further request) or `TERMINAL` with
-  `terminal_action`, `terminal_time` and `terminal_origin`, one of `checkpoint`
-  (an ordinary owned checkpoint) or `deadline` (the single deadline evaluation,
-  with a `done` deadline claim taken at or after the deadline). Whatever its
-  origin, `REVIEW_UNAVAILABLE` is valid only at or after the deadline and with
-  that deadline claim; no wake-up firing is required. `session.binding` is
-  `bound` (its id is the latest `session-bound` id; its status matches the
-  latest listing for that id) or `uncertain` (never for `REVIEW_COMPLETE` or
-  for the FAILED session justifying a retry). `REVIEW_COMPLETE` comes only from
-  the session bound since the latest request. A claim holds `key`, `action`
-  (`request` | `retry` | `deadline`), `claimed_at`, `effect` (`done` |
-  `uncertain-interrupted`) and `marker` (relative to the evidence root). A first
-  request or no-session retry is refused when any earlier listing or binding
-  showed a session for the head. A `checkpoint-evaluation` happens at or after
-  the deadline, at most once; a lost wake-up needs one after the loss once the
-  deadline has passed (by the terminal time, or by an ACTIVE record's optional
-  `as_of`, else its last event). No key or value, except an owner-transfer
-  acknowledgment, says pass or approved in any letter case.
+Record (step 1). Keep one machine-readable `duo_review_requests` entry per
+project/MR/exact head in the existing private dispatch/run record, with a
+one-line summary in the existing Result. Times carry a UTC offset. A
+non-terminal entry is ACTIVE and valid as such. An optional free-form
+`events[]` log may accompany the entry; the checker does not read it.
 
-  | Event | Fields | Meaning |
-  |---|---|---|
-  | `push`, `head-change` | - | a new head; a mutation needs a later listing |
-  | `sessions-listed` | `ok`, `live_for_mr`, `head_sessions[]` (`id`, `status`) | one session lookup; only `FINISHED` and `FAILED` are settled |
-  | `session-bound` | `session_id` | exact-head binding |
-  | `wake-armed`, `wake-fired` | `wake_id` | the one wake-up and its delivery |
-  | `wake-lost` | - | the wake-up was lost; never re-armed |
-  | `turn-ended` | - | the foreground turn ended after arming |
-  | `discussions-read` | - | MR discussions read |
-  | `checkpoint-evaluation` | - | the deadline evaluated at an owned checkpoint |
-  | `owner-changed` | - | matches one `owner_transfers[]` row |
-  | `terminal` | `action` | the one terminal action, at `terminal_time` |
-  | `ignored`, `late-finding-routed` | free | the only events after the terminal |
-- Check the record offline with `sdlc-management/scripts/check_delivery.py
-  --review-wake RECORD.json [--evidence-root DIR]` (invariants C1-C10; an ACTIVE
-  record passes without a terminal action). Exit 0 is not acceptance and never
-  means a review passed.
+| Key | Shape |
+|---|---|
+| `project`, `mr_iid`, `head` | text without a pipe character; integer; 40 lowercase hex |
+| `owner`, `owner_transfers[]` | role and task ID; rows of `from`, `to`, `time`, `acknowledgment`, the last `to` equal to `owner` |
+| `mr_draft` | `true` or `false` |
+| `state` | ACTIVE `DEFERRED`, `REQUESTED`, `SESSION_BOUND`, `NO_SESSION` or `UNKNOWN`; else `TERMINAL` |
+| `requests[]` | at most two: `time`, `method` (`auto-push`, `assignment` or `reassignment`), `trigger_verified: true`, and `claim` (the key of its `done` claim); an `auto-push` request has no claim and carries `push_observed_at` equal to `time` |
+| `claims[]` | at most one per `action` (`request`, `retry` or `deadline`): `key`, `action`, `claimed_at`, `effect` (`done` or `uncertain-interrupted`), `marker` (relative to the evidence root) |
+| `deadline` | the first request's `time` (an auto-push's `push_observed_at`) + 1200 s; null before a request; a reset or moved deadline is rejected |
+| `wake` | `state` (`armed`, `fired`, `cancelled`, `lost` or `unavailable`); unless unavailable also `mechanism`, `proof`, `id`, `armed_at`; `fired_at` exactly when fired; null before a request |
+| `retry_count`, `retry_reason`, `failed_session_id` | number of requests - 1; `provider-failure` or `no-session` on a retry, else null; the failed session's id exactly for `provider-failure`, else null |
+| `session` | null, or `id`, `binding` (`bound` or `uncertain`) and `attempt` (the number of the current request); optional `status`, `lookup_time` |
+| `deferred_at`, `blocked_by` | text, on a DEFERRED entry |
+| `terminal_action`, `terminal_time`, `terminal_origin` | on a TERMINAL entry only; origin `checkpoint` (an ordinary owned checkpoint) or `deadline` (the single deadline evaluation) |
+| `completion` | on `REVIEW_COMPLETE` only: `session_id`, `status: FINISHED`, `discussions_read: true` |
+
+Check the record offline with `sdlc-management/scripts/check_delivery.py
+--review-wake RECORD.json [--evidence-root DIR]`. An ACTIVE record passes
+without a terminal action. Invariants:
+
+- C1 exact identifiers; one entry per project/MR/head, at most one DEFERRED
+  and one active request per MR; a DEFERRED entry has no request, claim,
+  deadline, wake-up or session.
+- C2 requests: at most two, known methods, `trigger_verified`, consistent
+  `retry_count` and reason, `failed_session_id` exactly for a
+  provider-failure retry; `auto-push` only as the first request on a non-draft
+  MR, without a claim.
+- C3 the deadline equals the first verified trigger time + 1200 s (an
+  auto-push's `push_observed_at`, which must equal its time); no retry at or
+  after the deadline; no deadline or wake-up before a recorded request.
+- C4 state and terminal shape: SESSION_BOUND has a bound session, REQUESTED
+  and NO_SESSION have none, UNKNOWN has none or an uncertain one and needs a
+  request or an uncertain-interrupted first claim.
+- C5 `REVIEW_UNAVAILABLE` only at or after the deadline, whatever its origin; a
+  deadline evaluation yields only `REVIEW_COMPLETE`, `SUPERSEDED_HEAD` or
+  `REVIEW_UNAVAILABLE`; `REVIEW_COMPLETE` carries a `completion` whose
+  `session_id` is the current attempt's bound session. No verdict-named key
+  (`verdict`, `result`, `outcome`, `approval`, `approved`, `passed`,
+  `review_result`, `review_verdict`, `review_outcome`, `review_passed`,
+  `duo_result`) holds `true` or a pass word (pass, passed, approve, approved,
+  success, succeeded, lgtm, in any letter case); free text is not scanned.
+- C6 wake-up identity and state as tabled; a fired wake-up fired at or after
+  the deadline; a terminal entry has no armed wake-up; a lost wake-up on an
+  ACTIVE entry is valid.
+- C7 claims: key bound to project/MR/head; one per action, never duplicated
+  or re-issued; every claimed request names its `done` claim and every `done`
+  request or retry claim has its recorded request (so `done` retry claims
+  equal `retry_count`); an uncertain-interrupted request claim allows no
+  recorded request, an uncertain-interrupted retry claim no recorded retry,
+  and either keeps an ACTIVE entry UNKNOWN; a deadline claim is taken at or
+  after the deadline and is `done` exactly when the deadline evaluation acted
+  (origin `deadline`, or `REVIEW_UNAVAILABLE`); markers exist when
+  `--evidence-root` is given.
+- C8 owner and acknowledged transfers.
+- C9 `session.attempt` names the current request, and the current session is
+  never `failed_session_id`.
+
+The checker does NOT prove event order, provider state, session status,
+look-before-request, exact-head provider binding, that a wake-up was armed,
+fired or lost when recorded, that nothing followed the terminal action, or
+completion evidence. Its only time comparisons are against the entry's one
+deadline. Those stay runtime operator rules, shown by the owner's records and
+by the first real adoption trace. Exit 0 is not acceptance and never means a
+review passed.
+
+Worked examples (synthetic ids). A terminal entry that passes:
+
+```json
+{"duo_review_requests": [{"project": "group/project", "mr_iid": 7,
+  "head": "0123456789abcdef0123456789abcdef01234567",
+  "owner": "coordinator TASK-1", "owner_transfers": [], "mr_draft": true, "state": "TERMINAL",
+  "requests": [{"time": "2026-01-01T10:02:00Z", "method": "assignment", "trigger_verified": true,
+    "claim": "group/project|7|0123456789abcdef0123456789abcdef01234567|request|1"}],
+  "claims": [{"key": "group/project|7|0123456789abcdef0123456789abcdef01234567|request|1",
+    "action": "request", "claimed_at": "2026-01-01T10:01:30Z", "effect": "done",
+    "marker": "claims/request-1"}],
+  "session": {"id": "session-1", "binding": "bound", "attempt": 1, "status": "FINISHED"},
+  "deadline": "2026-01-01T10:22:00Z",
+  "wake": {"state": "cancelled", "mechanism": "one-shot session-only scheduled prompt",
+    "proof": "recorded demonstration", "id": "wake-1", "armed_at": "2026-01-01T10:03:00Z"},
+  "retry_count": 0, "retry_reason": null, "failed_session_id": null,
+  "terminal_action": "REVIEW_COMPLETE", "terminal_time": "2026-01-01T10:12:20Z",
+  "completion": {"session_id": "session-1", "status": "FINISHED", "discussions_read": true},
+  "terminal_origin": "checkpoint"}]}
+```
+
+An interrupted first claim that passes: ACTIVE, `UNKNOWN`, no request
+recorded and nothing resent:
+
+```json
+{"duo_review_requests": [{"project": "group/project", "mr_iid": 7,
+  "head": "0123456789abcdef0123456789abcdef01234567",
+  "owner": "coordinator TASK-1", "owner_transfers": [], "mr_draft": true, "state": "UNKNOWN",
+  "requests": [],
+  "claims": [{"key": "group/project|7|0123456789abcdef0123456789abcdef01234567|request|1",
+    "action": "request", "claimed_at": "2026-01-01T10:01:30Z",
+    "effect": "uncertain-interrupted", "marker": "claims/request-1"}],
+  "session": null, "deadline": null, "wake": null,
+  "retry_count": 0, "retry_reason": null, "failed_session_id": null,
+  "terminal_action": null, "terminal_time": null, "terminal_origin": null}]}
+```
+
+Each of these variants fails. N1: the interrupted example with its claim
+`done` and still no request (likewise a `done` retry claim with `retry_count`
+0, or any claim on a DEFERRED entry). N2: the terminal example after a
+provider-failure retry whose `failed_session_id` is the completing session.
+N3: the terminal example as an `auto-push` on a non-draft MR without
+`push_observed_at`, or with a deadline not equal to it + 1200 s. N4: the
+interrupted example with a request recorded under the unresolved claim.
 
 The exception applies only to the adopted non-promotion integration scope. It
 waives no CI, source review, real defect, qualification, cleanup or release gate.
