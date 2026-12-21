@@ -311,7 +311,7 @@ For ordinary replies to direct owner prompts, omit the `COORDINATOR_STATUS` foot
 Finish autonomous coordinator-to-supervisor handoffs with one plain final line (outside Markdown/code blocks):
 
 ```text
-COORDINATOR_STATUS: review-ready | G008 | Plan ready for supervisor review.
+COORDINATOR_STATUS: review-ready | G008 | MR !230 at abc1234 is ready for source review.
 ```
 
 Before submitting an autonomous handback, check that exactly one plain status
@@ -321,7 +321,13 @@ not acceptance of that marker's class. The supervisor inspects the handback and
 handles routine format repair without another owner prompt or duplicate dispatch;
 request only a corrected final line, not a repeat of an unchanged long handback.
 
-Use a nonsecret task ID and a nonempty single-line summary of at most 240 characters, without `|`.
+Use the stable nonsecret Goal, task, or epic ID in the middle field. Use 1–64
+ASCII characters: start with a letter or digit, then use letters, digits,
+`_`, `.`, `-`, `+` or internal spaces. Combine task IDs with `+` when
+needed. Keep merge request identifiers and exclamation marks out of the task
+ID field. Put references such as `MR !230` and the reviewed SHA in the
+summary. Use a nonempty single-line summary of at most 240 characters,
+without `|`.
 This is an authoring limit, not a notification rejection rule: the observer classifies the full summary within
 its existing transcript-row limit, then truncates the delivered excerpt to 240 characters. Oversized summaries
 must not silently lose their notification or hide pending handoffs beyond the excerpt cutoff.
