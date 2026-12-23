@@ -146,9 +146,9 @@ fields, ignore lines and forbidden content. Tests: [scripts/test_check_sdlc.py](
 Default to Fable 5.2 high for planning and substantive task-context packets.
 Retain Fable 5.1 high for test corrections, including failure diagnosis and
 corrective test/fix work; use xhigh selectively for especially
-hard work. Default to Opus 5.5 high for implementation and routine test execution.
-Default the Claude coordinator to Sonnet 5.5 high; the owner may choose Opus 5.5
-high for coordinator work. If the owner selects Opus 5.5 for planning or test
+hard work. Default to Opus 5.6 high for implementation and routine test execution.
+Default the Claude coordinator to Sonnet 5.6 high; the owner may choose Opus 5.6
+high for coordinator work. If the owner selects Opus 5.6 for planning or test
 corrections/diagnosis, use xhigh; routine implementation, test execution and
 coordination stay high. This overrides generic role-effort defaults for those
 models/phases. Honor owner choices, verify actual settings or report unknown,
@@ -158,8 +158,8 @@ interrupting a batch or resetting budgets. Prose does not configure the runtime.
 ## Fable weekly-limit fallback
 
 On confirmed Fable weekly exhaustion, use Opus xhigh for planning/test corrections
-and high for routine implementation/tests. Coordinator default is Sonnet 5.5
-high, with Opus 5.5 high available by owner choice. Follow the
+and high for routine implementation/tests. Coordinator default is Sonnet 5.6
+high, with Opus 5.6 high available by owner choice. Follow the
 [full fallback policy](references/budgets.md#fable-weekly-limit-fallback--owner-direction-2026-10-15)
 for safe transitions, verified reset, preserved state/budgets and native permissions.
 

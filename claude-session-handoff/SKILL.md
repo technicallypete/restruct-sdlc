@@ -512,9 +512,9 @@ Checking status does not authorize messaging or new implementation. A handoff co
 Default to Fable 5.2 high for planning and substantive task-context packets.
 Retain Fable 5.1 high for test corrections, including failure diagnosis and
 corrective test/fix work; use xhigh selectively for especially
-hard work. Default to Opus 5.5 high for implementation and routine test execution.
-Default the coordinator to Sonnet 5.5 high, with Opus 5.5 high by owner choice.
-If the owner selects Opus 5.5 for planning or test
+hard work. Default to Opus 5.6 high for implementation and routine test execution.
+Default the coordinator to Sonnet 5.6 high, with Opus 5.6 high by owner choice.
+If the owner selects Opus 5.6 for planning or test
 corrections/diagnosis, use xhigh; routine implementation, test execution and
 coordination stay high. This overrides generic role-effort defaults for those
 models/phases. Honor owner choices, verify actual settings or report unknown,
@@ -524,7 +524,7 @@ interrupting a batch or resetting budgets. Prose does not configure the runtime.
 
 ## Fable weekly-limit fallback — owner direction, 2026-10-15
 
-When Fable's weekly allowance is confirmed exhausted, automatically use Opus 5.5
+When Fable's weekly allowance is confirmed exhausted, automatically use Opus 5.6
 **xhigh for planning and test-failure diagnosis/corrections** until Fable resets.
 Opus implementation, ordinary test execution/reporting and coordination remain
 **high**. This standing fallback needs no repeat owner approval; honor an explicit

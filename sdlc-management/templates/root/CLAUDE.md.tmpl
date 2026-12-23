@@ -163,7 +163,7 @@ the existing coordinator owns freshness/completeness, mechanical packet updates
 and dispatch. Verify actual supported model/effort and record the binding or real
 authorized fallback. Adopt at the next safe preparation boundary, preserving
 bound packets/frozen runs; no extra session per message, approval stage, restart
-or planning release for held work. Opus5.5 implementation remains unchanged.
+or planning release for held work. The implementation role keeps its existing effort policy.
 
 At the next safe dispatch/checkpoint, use the existing role packet to resolve
 current contracts/errata and verify test subjects' roles, permitted mutations,
@@ -413,9 +413,9 @@ See [worker model and effort verification](.agents/skills/restruct-sdlc/sdlc-man
 Default to Fable 5.2 high for planning and substantive task-context packets.
 Retain Fable 5.1 high for test corrections, including failure diagnosis and
 corrective test/fix work; use xhigh selectively for especially
-hard work. Default to Opus 5.5 high for implementation and routine test execution.
-Default the Claude coordinator to Sonnet 5.5 high; the owner may choose Opus 5.5
-high for coordinator work. If the owner selects Opus 5.5 for planning or test
+hard work. Default to Opus 5.6 high for implementation and routine test execution.
+Default the Claude coordinator to Sonnet 5.6 high; the owner may choose Opus 5.6
+high for coordinator work. If the owner selects Opus 5.6 for planning or test
 corrections/diagnosis, use xhigh; routine implementation, test execution and
 coordination stay high. This overrides generic role-effort defaults for those
 models/phases. Honor owner choices, verify actual settings or report unknown,
@@ -425,10 +425,10 @@ interrupting a batch or resetting budgets. Prose does not configure the runtime.
 
 ## Fable weekly-limit fallback — owner direction, 2026-10-15
 
-When Fable's weekly allowance is confirmed exhausted, automatically use Opus 5.5
+When Fable's weekly allowance is confirmed exhausted, automatically use Opus 5.6
 **xhigh for planning and test-failure diagnosis/corrections** until Fable resets.
 Opus implementation and ordinary test execution/reporting remain **high**.
-Coordinator default remains Sonnet 5.5 high, with Opus 5.5 high available by
+Coordinator default remains Sonnet 5.6 high, with Opus 5.6 high available by
 owner choice. This standing fallback needs no repeat owner approval; honor an explicit
 owner override. Record the limit, fallback model/effort and actual setting (or
 unknown) in the existing Result/dispatch record. A generic tool error is not
@@ -691,9 +691,11 @@ Owner amendment,2026-10-20: [safe self-compaction](.agents/skills/restruct-sdlc/
 
 ## Codex routine work and Sol delegates — owner direction, 2026-10-20
 
-Owner model/effort update, 2026-11-22. The supervisor defaults to `gpt-6.2-sol` at `medium` reasoning effort. Delegated drafting and routine substantive reviews default to `gpt-6.2-sol` at `high`. Use `xhigh` for architecture, security, migrations and difficult lifecycle or concurrency reviews when the actual scope warrants it. Explicit owner/session choices take precedence. Apply defaults at safe preparation boundaries and verify actual runtime settings when available.
+Owner model/effort update, 2026-11-22. The supervisor defaults to `gpt-6.2-sol` at `medium` reasoning effort. Delegated Goal drafting and routine substantive reviews default to `gpt-6.2-sol` at `high`. Use `xhigh` for architecture, security, migration and difficult lifecycle or concurrency reviews when warranted. Explicit owner or session choices take precedence. Verify actual runtime settings at safe preparation boundaries.
 
-Routine supervisor status, management publication, handoffs, prose/configuration and mechanical changes run directly in the main session; no subagent by default. Delegated Goal/Spec drafting and substantive independent reviews default to `gpt-6.2-sol` through repository `.codex/config.toml` (`[agents].default_subagent_model`), even when the owner selects a cheaper main model. Explicit approved child overrides win; verify actual loading/dispatch rather than assume a running session refreshed. Use bounded fresh inputs where model inheritance prevents an override; no extra persistent session, test spawn, full-history fork or separate quota is implied. Preserve formal review/authority gates and Claude's separately selected implementation model.
+**Work Spec drafting (owner update, 2026-12-22).** Use Codex `gpt-6.3-astra` at `medium` for routine Work Specs and `high` for specs that change architecture, permissions or data lifecycles. Select the model and effort explicitly for the drafting session or a bounded delegate. Use the new default at the next unbound drafting phase and retain the recorded settings of work already in flight. Honor owner overrides and record the actual model and effort when available.
+
+Routine supervisor status, management publication, handoffs, prose/configuration and mechanical changes run directly in the main session; no subagent by default. Delegated Goal drafting and substantive independent reviews default to `gpt-6.2-sol` through repository `.codex/config.toml` (`[agents].default_subagent_model`), even when the owner selects a cheaper main model. Explicit approved child overrides win; verify actual loading/dispatch rather than assume a running session refreshed. Use bounded fresh inputs where model inheritance prevents an override; no extra persistent session, test spawn, full-history fork or separate quota is implied. Preserve formal review/authority gates and Claude's separately selected implementation model.
 
 ## Retain local validation diagnostics
 

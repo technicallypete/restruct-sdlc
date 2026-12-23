@@ -133,9 +133,9 @@ work.
 Model choice is independent of effort and budget. The owner-approved Claude
 default is **Fable 5.2 high for planning and substantive task-context packets**
 (owner amendment, 2026-11-16). Retain **Fable 5.1 high for test corrections**,
-including failure diagnosis and corrective test/fix work. Default to **Opus 5.5 high for
+including failure diagnosis and corrective test/fix work. Default to **Opus 5.6 high for
 implementation and ordinary test execution/reporting**. Default the Claude
-coordinator to **Sonnet 5.5 high**; the owner may choose **Opus 5.5 high** for
+coordinator to **Sonnet 5.6 high**; the owner may choose **Opus 5.6 high** for
 coordinator work. The owner
 may choose Opus for planning/test corrections; then use **xhigh**. Fable xhigh is
 selective for especially difficult work. Other providers may use equivalent
@@ -165,10 +165,10 @@ incidental prerequisite.
 Use Claude Fable 5.2 **high** for planning and substantive task-context packets.
 Fable 5.1 remains **high** for reviews, diagnosis and correction loops; use
 Fable **xhigh** selectively for especially difficult architecture, security
-or concurrency work. When the owner chooses **Opus 5.5 for planning or test
+or concurrency work. When the owner chooses **Opus 5.6 for planning or test
 corrections**, use **xhigh**, including failure diagnosis and corrective test/fix
 work. Opus routine implementation and ordinary test execution/reporting remain
-**high**. Coordinator default is Sonnet 5.5 high; the owner may choose Opus 5.5 high. A correction phase is distinct from
+**high**. Coordinator default is Sonnet 5.6 high; the owner may choose Opus 5.6 high. A correction phase is distinct from
 merely running an unchanged test command.
 
 These model-aware values supersede blanket planning-xhigh or implementation-high
@@ -208,10 +208,10 @@ worker checkpoint and record for verification.
 
 ## Fable weekly-limit fallback — owner direction, 2026-10-15
 
-When Fable's weekly allowance is confirmed exhausted, automatically use Opus 5.5
+When Fable's weekly allowance is confirmed exhausted, automatically use Opus 5.6
 **xhigh for planning and test-failure diagnosis/corrections** until Fable resets.
 Opus implementation and ordinary test execution/reporting remain **high**.
-Coordinator default remains Sonnet 5.5 high, with Opus 5.5 high available by
+Coordinator default remains Sonnet 5.6 high, with Opus 5.6 high available by
 owner choice. This standing fallback needs no repeat owner approval; honor an explicit
 owner override. Record the limit, fallback model/effort and actual setting (or
 unknown) in the existing Result/dispatch record. A generic tool error is not
